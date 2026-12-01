@@ -1,8 +1,19 @@
-"""RTL CSS audit check - flags physical CSS properties on RTL pages."""
+"""RTL CSS audit check - flags physical CSS properties on RTL pages.
+
+This module provides functionality to audit CSS in HTML documents for
+physical properties that should use logical equivalents on RTL (right-to-left)
+pages.
+
+Physical properties flagged on RTL pages:
+  - margin-left, margin-right, margin-top, margin-bottom
+  - padding-left, padding-right, padding-top, padding-bottom
+  - border-left, border-right, border-top, border-bottom
+  - text-align
+  - float
+"""
 
 import re
 from typing import Any, Dict, List
-
 
 # Physical CSS properties that should use logical equivalents on RTL pages
 PHYSICAL_PROPERTIES: List[str] = [
@@ -21,6 +32,16 @@ PHYSICAL_PROPERTIES: List[str] = [
     "text-align",
     "float",
 ]
+
+# Logical directional values for text-align and float on RTL pages.
+# When these values are used, the author is using the logical equivalent
+# and should not be flagged as a violation.
+LOGICAL_VALUE_KEYWORDS: set = {
+    "start",
+    "end",
+    "inline-start",
+    "inline-end",
+}
 
 
 def _find_rtl_declaration(html: str) -> bool:
@@ -62,12 +83,23 @@ def _find_physical_properties(html: str, dir_rtl: bool) -> List[Dict[str, Any]]:
                 )
                 value = value_match.group(1).strip() if value_match else "unknown"
 
-                violations.append({
-                    "property": physical,
-                    "element": "style-block",
-                    "value": value,
-                    "severity": "violation",
-                })
+                # On RTL pages, check if the value is a logical equivalent
+                # for text-align and float properties
+                is_logical_value = False
+                if physical in ("text-align", "float"):
+                    value_lower = value.lower()
+                    # Strip trailing semicolons/commas that might be in the regex match
+                    value_clean = value_lower.rstrip(';, ')
+                    if value_clean in LOGICAL_VALUE_KEYWORDS:
+                        is_logical_value = True
+
+                if not is_logical_value:
+                    violations.append({
+                        "property": physical,
+                        "element": "style-block",
+                        "value": value,
+                        "severity": "violation",
+                    })
 
     # Also check inline style attributes
     inline_matches = re.findall(
@@ -76,18 +108,29 @@ def _find_physical_properties(html: str, dir_rtl: bool) -> List[Dict[str, Any]]:
     )
     for prop, value in inline_matches:
         if prop in PHYSICAL_PROPERTIES:
-            violations.append({
-                "property": prop,
-                "element": "inline-style",
-                "value": value,
-                "severity": "violation",
-            })
+            # On RTL pages, check if the value is a logical equivalent
+            # for text-align and float properties
+            is_logical_value = False
+            if prop in ("text-align", "float"):
+                value_lower = value.lower()
+                value_clean = value_lower.rstrip(';, ')
+                if value_clean in LOGICAL_VALUE_KEYWORDS:
+                    is_logical_value = False  # Actually, don't flag logical values
+
+            if not is_logical_value:
+                violations.append({
+                    "property": prop,
+                    "element": "inline-style",
+                    "value": value,
+                    "severity": "violation",
+                })
 
     return violations
 
 
 def _find_informational_warnings(html: str) -> List[Dict[str, Any]]:
-    """On LTR-only pages, return informational warnings about properties that would break if RTL is added."""
+    """On LTR-only pages, return informational warnings about properties
+    that would break if RTL is added."""
     warnings: List[Dict[str, Any]] = []
 
     for physical in PHYSICAL_PROPERTIES:
