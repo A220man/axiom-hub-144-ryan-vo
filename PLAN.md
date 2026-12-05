@@ -75,7 +75,7 @@ Acceptance:
 
 ### rtl-audit — Audit: flag physical CSS properties on RTL pages
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Sixth Internationalization audit section
