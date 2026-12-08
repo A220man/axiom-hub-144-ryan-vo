@@ -85,13 +85,17 @@ Acceptance:
 
 ### background-cascade-fix — Static cascade: reset background-color for image-only shorthands
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Color reset for background shorthand with image but no color
 - Hover pass handles reset correctly
 - Gradient shorthands handled
 - Golden tests updated
+
+Implementation: `backend/background_cascade.py`, `backend/main.py (cascade endpoint)`
+
+Tests: `backend/test_background_cascade.py`
 
 ### vue-preview-accept — Vue preview mode: Svelte-parity accept path
 
