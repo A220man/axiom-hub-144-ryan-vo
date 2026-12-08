@@ -116,15 +116,20 @@
     {
       "id": "background-cascade-fix",
       "title": "Static cascade: reset background-color for image-only shorthands",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Color reset for background shorthand with image but no color",
         "Hover pass handles reset correctly",
         "Gradient shorthands handled",
         "Golden tests updated"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/background_cascade.py",
+        "backend/main.py (cascade endpoint)"
+      ],
+      "tests": [
+        "backend/test_background_cascade.py"
+      ]
     },
     {
       "id": "vue-preview-accept",
